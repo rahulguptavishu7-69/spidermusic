@@ -30,6 +30,10 @@ h2{font-size:1.1rem;font-weight:800;margin:36px 0 8px}
 .note{display:none;padding:0 0 22px;max-width:60ch;line-height:1.55}
 .track.on .note{display:block}
 .web{position:fixed;top:0;right:0;width:min(60vw,520px);opacity:.2;pointer-events:none}
+.fab{all:unset;cursor:pointer;position:fixed;right:20px;bottom:100px;width:58px;height:58px;border-radius:50%;background:var(--sun);display:grid;place-items:center;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+.fab svg{width:28px;height:28px}
+.fab:hover{background:#ff3a3f}
+.fab:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
 dialog{background:#0d0f1a;color:var(--paper);border:2px solid var(--sun);padding:24px;width:min(92vw,520px);font-family:inherit}
 dialog::backdrop{background:rgba(0,0,0,.75)}
 dialog h3{font-size:1.5rem;margin-bottom:12px}
@@ -72,6 +76,10 @@ footer{padding:48px clamp(20px,4vw,48px);font-size:.95rem}
   <div id="list"></div>
 </main>
 <footer id="foot">Contact: <a href="mailto:you@example.com">you@example.com</a><button class="link" id="openUp">Upload a song</button></footer>
+
+<button class="fab" id="fab" aria-label="Upload a song" title="Upload a song">
+<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>
+</button>
 
 <dialog id="up">
 <form id="f">
@@ -161,7 +169,8 @@ document.addEventListener("keydown", e => { if (e.code === "Space" && e.target =
 
 /* Upload */
 const up=$("up"),st=$("st");
-$("openUp").onclick=()=>up.showModal();
+$("openUp").onclick=$("fab").onclick=()=>up.showModal();
+$("fl").onchange=()=>{const f=$("fl").files[0];if(f&&!$("ti").value)$("ti").value=f.name.replace(/\.[^.]+$/,"").replace(/[-_]+/g," ");};
 $("closeUp").onclick=()=>up.close();
 try{const g=JSON.parse(localStorage.getItem("gh")||"{}");$("own").value=g.o||"";$("rep").value=g.r||"";}catch(e){}
 const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(",")[1]);r.onerror=no;r.readAsDataURL(f);});
