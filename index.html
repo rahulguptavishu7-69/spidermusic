@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpiderMusic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07080f;--paper:#f1f1f4;--sun:#e62429;}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg)}
+body{background:linear-gradient(rgba(5,6,12,.55),rgba(5,6,12,.93)),url("spiderman.jpg") center top/cover fixed;font-family:"Bricolage Grotesque",system-ui,sans-serif;color:var(--paper);min-height:100vh;padding-bottom:110px}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+header{padding:clamp(20px,4vw,48px)}
+h1{font-weight:800;font-size:clamp(3rem,13vw,11rem);line-height:.85;letter-spacing:-.04em;font-variation-settings:"opsz" 96}
+.tag{margin-top:20px;max-width:34ch;font-size:1.15rem;line-height:1.4}
+canvas{display:block;width:100%;height:clamp(120px,22vw,260px)}
+main{padding:0 clamp(20px,4vw,48px);max-width:900px}
+h2{font-size:1.1rem;font-weight:800;margin:36px 0 8px}
+.track{border-top:1px solid rgba(255,255,255,.25)}
+.track:last-child{border-bottom:1px solid rgba(255,255,255,.25)}
+.row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:16px;align-items:baseline;width:100%;padding:18px 0;cursor:pointer}
+.row .t{font-size:clamp(1.6rem,5vw,2.8rem);font-weight:800;letter-spacing:-.02em;line-height:1}
+.row .m{font-size:.95rem;opacity:.85}
+.row:hover .t{color:var(--sun)}
+.track.on .t{color:var(--sun)}
+.note{display:none;padding:0 0 22px;max-width:60ch;line-height:1.55}
+.track.on .note{display:block}
+.web{position:fixed;top:0;right:0;width:min(60vw,520px);opacity:.2;pointer-events:none}
+dialog{background:#0d0f1a;color:var(--paper);border:2px solid var(--sun);padding:24px;width:min(92vw,520px);font-family:inherit}
+dialog::backdrop{background:rgba(0,0,0,.75)}
+dialog h3{font-size:1.5rem;margin-bottom:12px}
+label{display:block;margin:12px 0 4px;font-size:.95rem}
+input[type=text],input[type=password],input[type=number],input[type=file],textarea{width:100%;padding:10px;background:#171a2b;color:var(--paper);border:1px solid rgba(255,255,255,.3);font:inherit}
+details{margin-top:14px;border-top:1px solid rgba(255,255,255,.25);padding-top:10px}
+summary{cursor:pointer;font-weight:800}
+.btn{all:unset;cursor:pointer;padding:12px 18px;background:var(--sun);color:#fff;font-weight:800}
+.btn.alt{background:none;border:1px solid var(--paper)}
+.btn:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+#st{margin-top:12px;min-height:1.4em;font-size:.95rem}
+.link{all:unset;cursor:pointer;text-decoration:underline;margin-left:16px}
+.link:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+footer{padding:48px clamp(20px,4vw,48px);font-size:.95rem}
+#bar{position:fixed;left:0;right:0;bottom:0;background:rgba(10,12,22,.95);border-top:2px solid var(--sun);color:var(--paper);padding:14px clamp(20px,4vw,48px);display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center}
+#bar button{all:unset;cursor:pointer;width:48px;height:48px;border-radius:50%;background:var(--sun);color:#fff;display:grid;place-items:center;font-size:1.1rem}
+#bar button:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
+#now{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#seek{width:100%;accent-color:var(--sun)}
+#time{font-variant-numeric:tabular-nums;font-size:.9rem}
+.mid{display:grid;gap:4px;min-width:0}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<svg class="web" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width=".6" aria-hidden="true">
+<path d="M200 0L200 200M200 0L148 193M200 0L100 173M200 0L59 141M200 0L27 100M200 0L7 52M200 0L0 0"/>
+<polyline points="200,50 187,48 175,43 165,35 157,25 152,13 150,0"/>
+<polyline points="200,100 174,97 150,87 129,71 113,50 103,26 100,0"/>
+<polyline points="200,150 161,145 125,130 94,106 70,75 55,39 50,0"/>
+</svg>
+<header>
+  <h1 id="name">SpiderMusic</h1>
+  <p class="tag" id="tag">Songs I wrote and recorded. Press any title to play.</p>
+</header>
+<canvas id="viz" aria-hidden="true"></canvas>
+<main>
+  <h2>Songs</h2>
+  <div id="list"></div>
+</main>
+<footer id="foot">Contact: <a href="mailto:you@example.com">you@example.com</a><button class="link" id="openUp">Upload a song</button></footer>
+
+<dialog id="up">
+<form id="f">
+<h3>Upload a song</h3>
+<label for="fl">Audio file (.mp3)</label><input id="fl" type="file" accept="audio/*" required>
+<label for="ti">Title</label><input id="ti" type="text" required>
+<label for="yr">Year</label><input id="yr" type="number" value="2026">
+<label for="nt">Note or lyrics (optional)</label><textarea id="nt" rows="3"></textarea>
+<details><summary>GitHub connection (needed to publish for everyone)</summary>
+<label for="own">GitHub username</label><input id="own" type="text" autocomplete="off">
+<label for="rep">Repository name</label><input id="rep" type="text" autocomplete="off">
+<label for="tok">Access token (kept only until you close this page)</label><input id="tok" type="password" autocomplete="off">
+</details>
+<div class="acts">
+<button class="btn" value="gh">Publish to my site</button>
+<button class="btn alt" value="local">Preview only</button>
+<button class="btn alt" type="button" id="closeUp">Close</button>
+</div>
+<p id="st" role="status"></p>
+</form>
+</dialog>
+
+<div id="bar">
+  <button id="play" aria-label="Play or pause">▶</button>
+  <div class="mid"><div id="now">Pick a song</div><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek"></div>
+  <div id="time">0:00</div>
+</div>
+<audio id="audio" preload="none" crossorigin="anonymous"></audio>
+
+<script>
+/* ===== EDIT THIS PART =====
+   1. Put your audio files (.mp3) in the "songs" folder.
+   2. Add one line per song below. */
+const SITE = { name: "SpiderMusic", tagline: "Songs I wrote and recorded. Press any title to play." };
+let SONGS = [
+  { title: "First Song",  file: "songs/first-song.mp3",  year: 2026, note: "Write a line or two about this song, or paste the lyrics." },
+  { title: "Second Song", file: "songs/second-song.mp3", year: 2026, note: "Where you wrote it, who played on it, what it means." },
+  { title: "Third Song",  file: "songs/third-song.mp3",  year: 2025, note: "" }
+];
+/* ===== END EDIT ===== */
+
+const $ = id => document.getElementById(id);
+const audio = $("audio"), list = $("list"), seek = $("seek");
+$("name").textContent = SITE.name; $("tag").textContent = SITE.tagline;
+document.title = SITE.name;
+let cur = -1;
+const fmt = s => isFinite(s) ? Math.floor(s/60) + ":" + String(Math.floor(s%60)).padStart(2,"0") : "0:00";
+
+function render(){ list.innerHTML=''; if(!SONGS.length){list.textContent='No songs yet.';return;}
+SONGS.forEach((s, i) => {
+  const d = document.createElement("div"); d.className = "track";
+  const b = document.createElement("button"); b.className = "row";
+  const t = document.createElement("span"); t.className = "t"; t.textContent = s.title;
+  const m = document.createElement("span"); m.className = "m"; m.textContent = s.year;
+  b.append(t, m); b.onclick = () => load(i, true);
+  d.append(b);
+  if (s.note) { const n = document.createElement("p"); n.className = "note"; n.textContent = s.note; d.append(n); }
+  list.append(d);
+});
+[...list.children].forEach((el,k)=>el.classList.toggle("on",k===cur)); }
+render();
+fetch("songs.json",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(Array.isArray(j)){SONGS=j;render();}}).catch(()=>{});
+
+function load(i, go) {
+  if (i === cur) { toggle(); return; }
+  cur = i;
+  audio.src = SONGS[i].file;
+  $("now").textContent = SONGS[i].title;
+  [...list.children].forEach((el, k) => el.classList.toggle("on", k === i));
+  if (go) start();
+}
+function start() {
+  setupAudio();
+  audio.play().catch(() => { $("now").textContent = SONGS[cur].title + " (file not found in songs folder)"; });
+}
+function toggle() { if (cur < 0) { load(0, true); return; } audio.paused ? start() : audio.pause(); }
+$("play").onclick = toggle;
+audio.onplay = () => $("play").textContent = "❚❚";
+audio.onpause = () => $("play").textContent = "▶";
+audio.onended = () => { if (cur < SONGS.length - 1) load(cur + 1, true); };
+audio.ontimeupdate = () => {
+  if (audio.duration) seek.value = audio.currentTime / audio.duration * 1000;
+  $("time").textContent = fmt(audio.currentTime) + " / " + fmt(audio.duration);
+};
+seek.oninput = () => { if (audio.duration) audio.currentTime = seek.value / 1000 * audio.duration; };
+document.addEventListener("keydown", e => { if (e.code === "Space" && e.target === document.body) { e.preventDefault(); toggle(); } });
+
+/* Upload */
+const up=$("up"),st=$("st");
+$("openUp").onclick=()=>up.showModal();
+$("closeUp").onclick=()=>up.close();
+try{const g=JSON.parse(localStorage.getItem("gh")||"{}");$("own").value=g.o||"";$("rep").value=g.r||"";}catch(e){}
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(",")[1]);r.onerror=no;r.readAsDataURL(f);});
+async function gh(path,method,body){
+  const o=$("own").value.trim(),r=$("rep").value.trim();
+  const res=await fetch(`https://api.github.com/repos/${o}/${r}/contents/${path}`,{method,headers:{Authorization:"Bearer "+$("tok").value.trim(),Accept:"application/vnd.github+json"},body:body&&JSON.stringify(body)});
+  if(res.status===404&&method==="GET")return null;
+  if(!res.ok)throw new Error("GitHub returned "+res.status+". Check your username, repository name and token.");
+  return res.json();
+}
+$("f").onsubmit=async e=>{
+  e.preventDefault();
+  const f=$("fl").files[0],song={title:$("ti").value.trim(),year:+$("yr").value||"",note:$("nt").value.trim()};
+  const local=URL.createObjectURL(f);
+  if(e.submitter&&e.submitter.value==="local"){
+    SONGS.push({...song,file:local});render();st.textContent="Added for this browser only. Use Publish to share it.";return;
+  }
+  try{
+    st.textContent="Uploading. Large files can take a minute...";
+    let name=f.name.toLowerCase().replace(/[^a-z0-9.]+/g,"-");
+    if(await gh("songs/"+name,"GET"))name=Date.now()+"-"+name;
+    await gh("songs/"+name,"PUT",{message:"Add song: "+song.title,content:await b64(f)});
+    const cur0=await gh("songs.json","GET");
+    let arr=[];
+    if(cur0)arr=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(cur0.content.replace(/\n/g,"")),c=>c.charCodeAt(0))));
+    arr.push({...song,file:"songs/"+name});
+    const txt=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(arr,null,2))));
+    await gh("songs.json","PUT",{message:"Update song list",content:txt,sha:cur0&&cur0.sha});
+    localStorage.setItem("gh",JSON.stringify({o:$("own").value.trim(),r:$("rep").value.trim()}));
+    $("tok").value="";SONGS.push({...song,file:local});render();
+    st.textContent="Published. Everyone will see it in about a minute.";
+  }catch(err){st.textContent=err.message;}
+};
+
+/* Visualizer: the page's one big moment. Idle = slow wave, playing = real audio. */
+const cv = $("viz"), ctx = cv.getContext("2d");
+let an, data, ac;
+function setupAudio() {
+  if (ac) { ac.resume(); return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    an = ac.createAnalyser(); an.fftSize = 128;
+    ac.createMediaElementSource(audio).connect(an); an.connect(ac.destination);
+    data = new Uint8Array(an.frequencyBinCount);
+  } catch (e) { an = null; }
+}
+function fit() { const r = devicePixelRatio || 1; cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r; }
+addEventListener("resize", fit); fit();
+const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+function draw(t) {
+  const w = cv.width, h = cv.height, n = 64, bw = w / n;
+  ctx.clearRect(0, 0, w, h); ctx.fillStyle = "#e62429";
+  const live = an && !audio.paused; if (live) an.getByteFrequencyData(data);
+  for (let i = 0; i < n; i++) {
+    const idle = 0.12 + 0.1 * Math.sin(i * 0.35 + (still ? 0 : t / 900));
+    const v = live ? Math.max(idle * .6, data[Math.floor(i * data.length / n)] / 255) : idle;
+    const bh = v * h; ctx.fillRect(i * bw + bw * .12, h - bh, bw * .76, bh);
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
